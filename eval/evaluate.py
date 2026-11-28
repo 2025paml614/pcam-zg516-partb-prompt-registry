@@ -178,6 +178,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=None, help="override the seed of every prompt")
     ap.add_argument("--resume", action="store_true", help="skip cases already logged (Colab disconnects)")
     ap.add_argument("--no-repair", action="store_true", help="first pass only")
+    ap.add_argument("--no-warmup", action="store_true", help="skip the untimed model-loading call")
     ap.add_argument("--max-reprompts", type=int, default=1)
     ap.add_argument("--golden", default=str(GOLDEN))
     ap.add_argument("--out", default=None, help="results dir (default eval/results; mock models -> eval/results_dryrun)")
@@ -203,6 +204,14 @@ def main() -> None:
         client = make_client(mcfg, cfg.get("defaults"))
         variant_name = mcfg.get("variant", mk)
         variant_name = None if variant_name == "none" else variant_name
+        # Warm-up: load the weights into GPU memory with an untimed call, so the one-off load time
+        # (often minutes on Colab) is not counted as the latency of the first golden case.
+        warmup_s = None
+        if mcfg["provider"] != "mock" and not args.no_warmup:
+            print(f"\n== {mk}: warm-up call (loads the model; not timed as a case) ...", flush=True)
+            w = client.chat([{"role": "user", "content": "Reply with the word OK."}], {"max_tokens": 8, "temperature": 0.0})
+            warmup_s = round(w.latency_s, 1)
+            print(f"   warm-up {'failed: ' + w.error if w.error else 'done'} in {warmup_s}s", flush=True)
         mdir = out_root / mk
         mdir.mkdir(parents=True, exist_ok=True)
         meta_path = mdir / "run_meta.json"
@@ -211,6 +220,7 @@ def main() -> None:
             "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "model_config": mcfg,
             "args": vars(args),
+            "warmup_s": warmup_s,
             "python": platform.python_version(),
             "host": platform.platform(),
         })

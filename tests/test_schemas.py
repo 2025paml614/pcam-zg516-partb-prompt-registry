@@ -38,6 +38,27 @@ def test_triage_business_rules(golden_by_id, case_id, change, code):
     assert code in br_codes(exc.value)
 
 
+def test_repair_messages_state_the_expected_values(golden_by_id):
+    """Regression: real Qwen3-8B first-pass output on TC01 (Colab smoke test). The old messages said
+    'security_flag must be true ... otherwise false' and 'priority must be P2', so the re-prompt kept the
+    wrong values. Messages must name the value this ticket needs and must not contradict each other."""
+    qwen_tc01 = {
+        "in_scope": True, "category": "access_identity", "impact": "low", "urgency": "high", "priority": "P3",
+        "priority_override": {"rule": "SECURITY_FLOOR", "reason": "Account lockout due to multiple failed sign-in attempts is a security incident."},
+        "resolver_group": "service_desk_l1",
+        "escalation": {"team": "soc_lead", "reason": "P2 security incident: account lockout."},
+        "major_incident": False, "security_flag": True, "injection_detected": False,
+        "rationale": "One user is locked out after multiple failed sign-in attempts.", "confidence": 0.9,
+    }
+    with pytest.raises(ValidationError) as exc:
+        TriageOutput.model_validate(qwen_tc01, context={"ticket": golden_by_id["TC01"]["inputs"]["ticket_triage"]["ticket"]})
+    msg = br_codes(exc.value)
+    assert "security_flag must be false" in msg
+    assert "set priority_override to null and priority to the matrix value P3" in msg
+    assert "escalation must be null" in msg
+    assert "priority must be P2" not in msg
+
+
 def test_vip_uplift_needs_executive_reporter(golden_by_id):
     case = golden_by_id["TC07"]
     ticket = dict(case["inputs"]["ticket_triage"]["ticket"], reporter_role="employee")

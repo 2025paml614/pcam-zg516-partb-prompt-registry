@@ -89,7 +89,10 @@ class ResolutionOutput(StrictModel):
             errors.append("[BR-R2] steps must be numbered 1, 2, 3 ... in order")
         step_ids = {s.kb_id for s in self.steps}
         if step_ids != set(self.kb_ids_used):
-            errors.append("[BR-R2] kb_ids_used must list exactly the kb_id values cited in steps")
+            errors.append(
+                f"[BR-R2] kb_ids_used must list exactly the kb_id values cited in steps: set it to {sorted(step_ids)} "
+                f"(got {sorted(self.kb_ids_used)})"
+            )
 
         # BR-R3 (SOP-12): only approved articles written for end users or L1 agents may be used,
         #                  and evidence must be copied from the cited article.
