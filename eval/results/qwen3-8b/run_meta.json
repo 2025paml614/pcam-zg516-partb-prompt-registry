@@ -1,0 +1,38 @@
+[
+  {
+    "started_utc": "2026-11-28T05:26:04+00:00",
+    "model_config": {
+      "family": "Qwen",
+      "provider": "ollama",
+      "model": "qwen3:8b",
+      "base_url": "http://localhost:11434",
+      "size": "8.2B dense",
+      "quantisation": "Q4_K_M GGUF (Ollama default tag, ~5.2 GB)",
+      "licence": "Apache-2.0",
+      "context_window": 40960,
+      "reasoning": "hybrid (thinking switched off by the registry variant)",
+      "hardware": "Google Colab, NVIDIA T4 16 GB",
+      "pricing": {
+        "type": "per_gpu_hour",
+        "usd_per_hour": 0.35
+      }
+    },
+    "args": {
+      "model": "qwen3-8b",
+      "prompt": "all",
+      "prompt_version": "all",
+      "cases": null,
+      "limit": null,
+      "seed": null,
+      "resume": true,
+      "no_repair": false,
+      "no_warmup": false,
+      "max_reprompts": 1,
+      "golden": "/content/drive/MyDrive/partB-prompt-registry/data/golden_set.jsonl",
+      "out": null
+    },
+    "warmup_s": 0.5,
+    "python": "3.13.16",
+    "host": "Linux-6.6.159+-x86_64-with-glibc2.39"
+  }
+]

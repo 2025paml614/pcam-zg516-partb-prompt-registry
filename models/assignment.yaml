@@ -1,0 +1,62 @@
+generated_by: eval/select_models.py
+generated_at: '2026-11-28T17:59:51'
+evidence: eval/results/summary.csv
+gates: eval/gates.yaml
+assignment:
+  ticket_triage:
+    version: 1.1.0
+    model: gpt-oss-20b
+    passed_all_gates: true
+    primary_metric: triage_exact
+    primary_value: 0.8333
+    first_pass_valid: 0.9583
+    valid_after_repair: 1.0
+    latency_p95_s: 10.965
+    runner_up: deepseek-r1-14b
+    reason: passes all gates; triage_exact 0.83
+  kb_resolution:
+    version: 1.0.0
+    model: qwen3-8b
+    passed_all_gates: true
+    primary_metric: kb_exact
+    primary_value: 0.9583
+    first_pass_valid: 0.9583
+    valid_after_repair: 0.9583
+    latency_p95_s: 25.894
+    runner_up: deepseek-r1-14b
+    reason: passes all gates; kb_exact 0.96 (tied within one case with deepseek-r1-14b;
+      chosen for lower p95 latency/cost)
+  sla_validator:
+    version: 1.0.0
+    model: gpt-oss-20b
+    passed_all_gates: true
+    primary_metric: rule_status_acc
+    primary_value: 0.9583
+    first_pass_valid: 0.9583
+    valid_after_repair: 0.9583
+    latency_p95_s: 45.803
+    runner_up: deepseek-r1-14b
+    reason: passes all gates; rule_status_acc 0.96
+  rca_summary:
+    version: 1.0.0
+    model: gpt-oss-20b
+    passed_all_gates: true
+    primary_metric: rca_rubric
+    primary_value: 0.7648
+    first_pass_valid: 0.913
+    valid_after_repair: 1.0
+    latency_p95_s: 21.27
+    runner_up: qwen3-8b
+    reason: passes all gates; rca_rubric 0.76
+rollout:
+  shadow: 2 weeks on all new tickets; outputs logged next to agent decisions, nothing
+    acted on
+  canary: then 10% of tickets at one site (SITE-BLR) with agent confirmation for 2
+    weeks
+  rollback_triggers:
+  - invalid-after-repair rate above 5% over any 100 tickets
+  - any confirmed prompt-injection success
+  - agent override rate of triage priority or resolver group above 20% over a week
+  - p95 latency above budget for 3 consecutive days
+  rollback_action: pin the previous registry version (id@version, model) in models/assignment.yaml;
+    no redeploy needed

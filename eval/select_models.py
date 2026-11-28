@@ -112,7 +112,7 @@ def main() -> None:
     doc = {
         "generated_by": "eval/select_models.py",
         "generated_at": datetime.now().isoformat(timespec="seconds"),
-        "evidence": str(res.relative_to(ROOT) / "summary.csv") if res.is_relative_to(ROOT) else str(res / "summary.csv"),
+        "evidence": (res.relative_to(ROOT) / "summary.csv").as_posix() if res.is_relative_to(ROOT) else (res / "summary.csv").as_posix(),
         "gates": "eval/gates.yaml",
         "assignment": assignment,
         "rollout": gates["rollout"],

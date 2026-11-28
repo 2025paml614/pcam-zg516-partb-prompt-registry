@@ -1,0 +1,158 @@
+[
+  {
+    "started_utc": "2026-11-28T07:02:09+00:00",
+    "model_config": {
+      "family": "DeepSeek",
+      "provider": "ollama",
+      "model": "deepseek-r1:14b",
+      "base_url": "http://localhost:11434",
+      "size": "14.8B dense",
+      "quantisation": "Q4_K_M GGUF (~9 GB)",
+      "licence": "MIT",
+      "context_window": 131072,
+      "reasoning": "always-on reasoning model (<think>)",
+      "hardware": "Google Colab, NVIDIA T4 16 GB",
+      "ollama_options": {
+        "num_ctx": 12288
+      },
+      "pricing": {
+        "type": "per_gpu_hour",
+        "usd_per_hour": 0.35
+      }
+    },
+    "args": {
+      "model": "deepseek-r1-14b",
+      "prompt": "all",
+      "prompt_version": "all",
+      "cases": null,
+      "limit": null,
+      "seed": null,
+      "resume": true,
+      "no_repair": false,
+      "no_warmup": false,
+      "max_reprompts": 1,
+      "golden": "/content/drive/MyDrive/partB-prompt-registry/data/golden_set.jsonl",
+      "out": null
+    },
+    "warmup_s": 55.1,
+    "python": "3.13.16",
+    "host": "Linux-6.6.159+-x86_64-with-glibc2.39"
+  },
+  {
+    "started_utc": "2026-11-28T07:10:12+00:00",
+    "model_config": {
+      "family": "DeepSeek",
+      "provider": "ollama",
+      "model": "deepseek-r1:14b",
+      "base_url": "http://localhost:11434",
+      "size": "14.8B dense",
+      "quantisation": "Q4_K_M GGUF (~9 GB)",
+      "licence": "MIT",
+      "context_window": 131072,
+      "reasoning": "always-on reasoning model (<think>)",
+      "hardware": "Google Colab, NVIDIA T4 16 GB",
+      "ollama_options": {
+        "num_ctx": 12288
+      },
+      "pricing": {
+        "type": "per_gpu_hour",
+        "usd_per_hour": 0.35
+      }
+    },
+    "args": {
+      "model": "deepseek-r1-14b",
+      "prompt": "all",
+      "prompt_version": "all",
+      "cases": null,
+      "limit": null,
+      "seed": null,
+      "resume": true,
+      "no_repair": false,
+      "no_warmup": false,
+      "max_reprompts": 1,
+      "golden": "/content/drive/MyDrive/partB-prompt-registry/data/golden_set.jsonl",
+      "out": null
+    },
+    "warmup_s": 0.0,
+    "python": "3.13.16",
+    "host": "Linux-6.6.159+-x86_64-with-glibc2.39"
+  },
+  {
+    "started_utc": "2026-11-28T07:13:47+00:00",
+    "model_config": {
+      "family": "DeepSeek",
+      "provider": "ollama",
+      "model": "deepseek-r1:14b",
+      "base_url": "http://localhost:11434",
+      "size": "14.8B dense",
+      "quantisation": "Q4_K_M GGUF (~9 GB)",
+      "licence": "MIT",
+      "context_window": 131072,
+      "reasoning": "always-on reasoning model (<think>)",
+      "hardware": "Google Colab, NVIDIA T4 16 GB",
+      "ollama_options": {
+        "num_ctx": 12288
+      },
+      "pricing": {
+        "type": "per_gpu_hour",
+        "usd_per_hour": 0.35
+      }
+    },
+    "args": {
+      "model": "deepseek-r1-14b",
+      "prompt": "all",
+      "prompt_version": "all",
+      "cases": null,
+      "limit": null,
+      "seed": null,
+      "resume": true,
+      "no_repair": false,
+      "no_warmup": false,
+      "max_reprompts": 1,
+      "golden": "/content/drive/MyDrive/partB-prompt-registry/data/golden_set.jsonl",
+      "out": null
+    },
+    "warmup_s": 0.0,
+    "python": "3.13.16",
+    "host": "Linux-6.6.159+-x86_64-with-glibc2.39"
+  },
+  {
+    "started_utc": "2026-11-28T10:36:13+00:00",
+    "model_config": {
+      "family": "DeepSeek",
+      "provider": "ollama",
+      "model": "deepseek-r1:14b",
+      "base_url": "http://localhost:11434",
+      "size": "14.8B dense",
+      "quantisation": "Q4_K_M GGUF (~9 GB)",
+      "licence": "MIT",
+      "context_window": 131072,
+      "reasoning": "always-on reasoning model (<think>)",
+      "hardware": "Google Colab, NVIDIA T4 16 GB",
+      "ollama_options": {
+        "num_ctx": 12288
+      },
+      "pricing": {
+        "type": "per_gpu_hour",
+        "usd_per_hour": 0.35
+      }
+    },
+    "args": {
+      "model": "deepseek-r1-14b",
+      "prompt": "all",
+      "prompt_version": "all",
+      "cases": null,
+      "limit": null,
+      "seed": null,
+      "resume": true,
+      "no_repair": false,
+      "no_warmup": false,
+      "max_reprompts": 1,
+      "golden": "/content/drive/MyDrive/partB-prompt-registry/data/golden_set.jsonl",
+      "out": null
+    },
+    "warmup_s": 182.1,
+    "python": "3.13.16",
+    "host": "Linux-6.6.159+-x86_64-with-glibc2.39"
+  }
+]

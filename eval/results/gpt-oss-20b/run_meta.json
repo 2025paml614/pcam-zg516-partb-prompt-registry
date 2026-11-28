@@ -1,0 +1,38 @@
+[
+  {
+    "started_utc": "2026-11-28T06:26:13+00:00",
+    "model_config": {
+      "family": "OpenAI gpt-oss",
+      "provider": "ollama",
+      "model": "gpt-oss:20b",
+      "base_url": "http://localhost:11434",
+      "size": "21B MoE (3.6B active)",
+      "quantisation": "MXFP4 (native release weights, ~14 GB)",
+      "licence": "Apache-2.0",
+      "context_window": 131072,
+      "reasoning": "configurable effort (low / medium / high)",
+      "hardware": "Google Colab, NVIDIA T4 16 GB (some layers may run on CPU)",
+      "pricing": {
+        "type": "per_gpu_hour",
+        "usd_per_hour": 0.35
+      }
+    },
+    "args": {
+      "model": "gpt-oss-20b",
+      "prompt": "all",
+      "prompt_version": "all",
+      "cases": null,
+      "limit": null,
+      "seed": null,
+      "resume": true,
+      "no_repair": false,
+      "no_warmup": false,
+      "max_reprompts": 1,
+      "golden": "/content/drive/MyDrive/partB-prompt-registry/data/golden_set.jsonl",
+      "out": null
+    },
+    "warmup_s": 206.4,
+    "python": "3.13.16",
+    "host": "Linux-6.6.159+-x86_64-with-glibc2.39"
+  }
+]
