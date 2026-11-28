@@ -1,0 +1,86 @@
+# Inference endpoints, quantisation and hardware per model (constraint 15: these affect results).
+# `python eval/evaluate.py --model all` runs the models listed in default_eval_models.
+# Variant resolution: the registry matches model_variants keys against `variant` (default: the key below),
+# e.g. qwen3-8b -> "qwen3", deepseek-r1-14b -> "deepseek-r1", gpt-oss-20b -> "gpt-oss".
+
+defaults:
+  timeout_s: 900
+  ollama_options:
+    num_ctx: 8192          # Ollama's default context is too small for 3k-token prompts plus long tickets
+
+default_eval_models: [qwen3-8b, deepseek-r1-14b, gpt-oss-20b]
+
+models:
+  # ---------------- Reported models: Google Colab T4 (16 GB) + Ollama ----------------
+  qwen3-8b:
+    family: Qwen
+    provider: ollama
+    model: qwen3:8b
+    base_url: http://localhost:11434
+    size: 8.2B dense
+    quantisation: Q4_K_M GGUF (Ollama default tag, ~5.2 GB)
+    licence: Apache-2.0
+    context_window: 40960
+    reasoning: hybrid (thinking switched off by the registry variant)
+    hardware: Google Colab, NVIDIA T4 16 GB
+    pricing: {type: per_gpu_hour, usd_per_hour: 0.35}   # approx. on-demand cloud T4 GPU price; Colab free tier = $0
+
+  deepseek-r1-14b:
+    family: DeepSeek
+    provider: ollama
+    model: deepseek-r1:14b            # DeepSeek-R1-Distill-Qwen-14B
+    base_url: http://localhost:11434
+    size: 14.8B dense
+    quantisation: Q4_K_M GGUF (~9 GB)
+    licence: MIT
+    context_window: 131072
+    reasoning: always-on reasoning model (<think>)
+    hardware: Google Colab, NVIDIA T4 16 GB
+    ollama_options: {num_ctx: 12288}   # room for long reasoning on the SLA audit
+    pricing: {type: per_gpu_hour, usd_per_hour: 0.35}
+
+  gpt-oss-20b:
+    family: OpenAI gpt-oss
+    provider: ollama
+    model: gpt-oss:20b
+    base_url: http://localhost:11434
+    size: 21B MoE (3.6B active)
+    quantisation: MXFP4 (native release weights, ~14 GB)
+    licence: Apache-2.0
+    context_window: 131072
+    reasoning: configurable effort (low / medium / high)
+    hardware: Google Colab, NVIDIA T4 16 GB (some layers may run on CPU)
+    pricing: {type: per_gpu_hour, usd_per_hour: 0.35}
+
+  # ---------------- Hosted fallbacks (same weights, different provider) ----------------
+  # Use only if a model does not fit on the T4. Set the key in the environment, never in this file.
+  # Fill in prices from the provider's pricing page on the day of the run.
+  gpt-oss-20b-openrouter:
+    family: OpenAI gpt-oss
+    variant: gpt-oss
+    provider: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: openai/gpt-oss-20b
+    think_style: openrouter
+    quantisation: provider-dependent (record the serving provider from the response)
+    licence: Apache-2.0
+    hardware: hosted
+    pricing: {type: per_token, input_usd_per_m: null, output_usd_per_m: null}
+
+  gpt-oss-20b-groq:
+    family: OpenAI gpt-oss
+    variant: gpt-oss
+    provider: openai_compat
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: openai/gpt-oss-20b
+    think_style: reasoning_effort
+    quantisation: provider-dependent
+    licence: Apache-2.0
+    hardware: hosted (Groq LPU)
+    pricing: {type: per_token, input_usd_per_m: null, output_usd_per_m: null}
+
+  # ---------------- Offline test doubles (tests / dry runs only, never reported) ----------------
+  mock-oracle: {family: mock, provider: mock, mode: oracle, variant: none}
+  mock-noisy: {family: mock, provider: mock, mode: noisy, variant: none}

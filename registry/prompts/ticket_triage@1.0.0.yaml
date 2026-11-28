@@ -1,0 +1,136 @@
+id: ticket_triage
+version: 1.0.0
+status: active
+owner: service-desk-ops@orgx.example
+description: >-
+  First prompt in the service-desk workflow. Reads one incoming incident ticket and returns its
+  category, impact, urgency, priority, resolver group and escalation as validated JSON (baseline version).
+task_type: classification
+tags: [itsm, triage, routing, classification, l1]
+input_schema: schemas.triage.TriageInput
+output_schema: schemas.triage.TriageOutput
+created_at: "2026-03-01T10:00:00+05:30"
+default_params:
+  temperature: 0.0
+  top_p: 1.0
+  max_tokens: 700
+  seed: 42
+model_variants:
+  qwen3:
+    params: {think: false}
+    notes: Qwen3 hybrid model; thinking disabled so the reply is the JSON object only.
+  deepseek-r1:
+    params: {think: true, temperature: 0.6, top_p: 0.95, max_tokens: 4096}
+    system_mode: merge_into_user
+    strip_think_tags: true
+    format_hint: Reason briefly, then give the final answer as ONE JSON object with nothing after it.
+    notes: >-
+      DeepSeek-R1 model card - no system prompt (instructions go in the user turn) and temperature
+      0.5-0.7 to avoid endless repetition; <think> reasoning is stripped before parsing.
+  gpt-oss:
+    params: {think: low, max_tokens: 2048}
+    notes: gpt-oss (harmony format) with low reasoning effort; reasoning arrives in a separate field.
+variables:
+  categories:
+    - {id: access_identity, desc: "sign-in, passwords, account lockout, MFA, access and permission requests"}
+    - {id: network, desc: "VPN, Wi-Fi, LAN, internet access and site connectivity"}
+    - {id: email_collab, desc: "Outlook, mailboxes, shared mailboxes, mail flow and Teams"}
+    - {id: endpoint_hardware, desc: "laptops, desktops, printers, peripherals and consumables such as toner"}
+    - {id: business_app, desc: "ERP-Fin and other business applications, batch jobs and reports"}
+    - {id: security, desc: "phishing with credential entry, malware, lost or stolen devices, data leaks, suspicious sign-ins"}
+    - {id: other, desc: "nothing above fits, or the ticket is too vague to tell"}
+  impact_levels:
+    - {level: high, desc: "more than 100 users, a whole site or floor, or a business-critical service used by many people"}
+    - {level: medium, desc: "10 to 100 users, or one department or team"}
+    - {level: low, desc: "1 to 9 users"}
+  urgency_levels:
+    - {level: high, desc: "work is stopped and there is no workaround, or there is a security risk"}
+    - {level: medium, desc: "work is degraded or slower, or a workaround exists"}
+    - {level: low, desc: "cosmetic issue, a request or a question; no deadline at risk"}
+  priority_matrix:
+    - {impact: high, high: P1, medium: P2, low: P3}
+    - {impact: medium, high: P2, medium: P3, low: P4}
+    - {impact: low, high: P3, medium: P4, low: P4}
+  routing_rules:
+    - {id: R1, when: "password reset, account unlock, MFA re-registration, and Outlook, Teams or VPN client problems of a single user", group: service_desk_l1}
+    - {id: R2, when: "new access, roles or permissions to applications or folders", group: iam_team}
+    - {id: R3, when: "VPN gateway, Wi-Fi or LAN problems affecting several users or a site", group: network_ops}
+    - {id: R4, when: "mail flow, mailbox server, shared-mailbox permissions, or Teams problems for many users", group: messaging_team}
+    - {id: R5, when: "laptop, desktop and printer hardware faults, toner and other consumables", group: endpoint_support}
+    - {id: R6, when: "ERP-Fin errors, failed batch jobs and reports", group: erp_app_support}
+    - {id: R7, when: "every security incident (category security)", group: soc}
+    - {id: R8, when: "unclear tickets that need more information from the user", group: service_desk_l1}
+system_prompt: |
+  You are the L1 triage assistant of the Org-X IT service desk. You read one incident ticket and
+  decide its category, impact, urgency, priority, resolver group and escalation by following the
+  Org-X service-desk SOP. You reply with one JSON object only.
+instruction: |
+  ## Task
+  Triage the ticket at the end of this message.
+  1. Choose the category from the category list.
+  2. Decide impact and urgency from the definitions.
+  3. Read the priority from the priority matrix.
+  4. Choose the resolver group from the routing table.
+  5. A P1 ticket is a major incident: set major_incident true and escalate to major_incident_mgmt.
+  6. Explain the decision in one or two sentences in rationale and give a confidence from 0 to 1.
+business_rules: |
+  ### Categories
+  {% for c in categories %}
+  - {{ c.id }}: {{ c.desc }}
+  {% endfor %}
+
+  ### Impact (how many are affected)
+  {% for i in impact_levels %}
+  - {{ i.level }}: {{ i.desc }}
+  {% endfor %}
+
+  ### Urgency (how fast it must be fixed)
+  {% for u in urgency_levels %}
+  - {{ u.level }}: {{ u.desc }}
+  {% endfor %}
+
+  ### Priority matrix (SOP-3)
+  | impact \ urgency | high | medium | low |
+  |---|---|---|---|
+  {% for row in priority_matrix %}
+  | {{ row.impact }} | {{ row.high }} | {{ row.medium }} | {{ row.low }} |
+  {% endfor %}
+
+  ### Routing table (SOP-4)
+  {% for r in routing_rules %}
+  - {{ r.id }}: {{ r.when }} -> {{ r.group }}
+  {% endfor %}
+output_contract: |
+  ## Output format
+  Return ONLY one JSON object (no markdown fences, no text before or after it) that validates
+  against this JSON Schema:
+  {{ output_json_schema }}
+input_template: |
+  <ticket id="{{ input.ticket.ticket_id }}">
+  created_at: {{ input.ticket.created_at | dt }}
+  channel: {{ input.ticket.channel }}
+  reporter: {{ input.ticket.reporter_id }} (role: {{ input.ticket.reporter_role }})
+  site: {{ input.ticket.site }}
+  service: {{ input.ticket.service }}
+  affected_users_reported: {{ input.ticket.affected_users_reported if input.ticket.affected_users_reported is not none else "not stated" }}
+  subject: {{ input.ticket.subject }}
+  description:
+  {{ input.ticket.description }}
+  </ticket>
+template: |
+  {{ instruction }}
+
+  ## Business rules
+  {{ business_rules }}
+
+  {{ output_contract }}
+
+  ## Ticket to triage
+  {{ input_block }}
+
+  Return only the JSON object for this ticket.{% if format_hint %} {{ format_hint }}{% endif %}
+changelog:
+  - version: 1.0.0
+    date: 2026-03-01
+    author: PYN
+    change: First production version - category list, impact/urgency definitions, SOP-3 matrix, SOP-4 routing table.

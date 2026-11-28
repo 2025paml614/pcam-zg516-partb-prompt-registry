@@ -1,0 +1,15 @@
+# Core: registry, schemas, templating, inference clients, evaluation
+pydantic>=2.7,<3
+PyYAML>=6.0
+Jinja2>=3.1
+requests>=2.31
+json-repair>=0.30
+# Token counting with the Qwen3 tokenizer (token_count.py)
+tokenizers>=0.19
+huggingface_hub>=0.23
+# Tests
+pytest>=8.0
+# Report build (report/build_report.py) and figures
+markdown>=3.6
+matplotlib>=3.8
+pypdf>=4.0

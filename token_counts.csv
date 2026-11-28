@@ -1,0 +1,5 @@
+prompt_id,version,counted,role,input_schema,output_schema,few_shots,system_tokens,instruction_tokens,business_rules_tokens,few_shots_tokens,output_contract_tokens,total[Qwen/Qwen3-8B],total[openai/gpt-oss-20b]
+kb_resolution,1.0.0,True,grounded_generation,ResolutionInput,ResolutionOutput,2,91,135,514,1030,320,2164,2094
+rca_summary,1.0.0,True,generation,RCAInput,RCAOutput,2,64,171,549,802,389,2038,2009
+sla_validator,1.0.0,True,validation,SLAInput,SLAOutput,2,77,175,633,1507,525,2983,2674
+ticket_triage,1.1.0,True,classification,TriageInput,TriageOutput,3,80,157,1141,814,601,2866,2834

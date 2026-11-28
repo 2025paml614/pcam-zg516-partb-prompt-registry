@@ -1,0 +1,118 @@
+# Part B - Versioned Prompt Registry with Schema-Validated Evaluation and Model Migration
+
+**PCAM\* ZG516 Applied Generative AI - Assignment 2, Part B (individual)** · Pratyusha Y N (2025paml614) · Repository: [TO WRITE: Git link or zip name]
+
+## 1. Anchor
+
+**Organisation and domain.** Org-X (anonymised) is an IT managed-services provider. Its L1 service desk receives incidents and standard requests from the staff of enterprise clients through a portal, email, phone, chat and monitoring alerts. [TO WRITE: replace with your desk's real context - size of user base, tickets per day, number of L1 agents and resolver teams.]
+
+**Business process and pain point.** Today an L1 agent reads each ticket, sets impact, urgency and priority with the SOP-3 matrix, routes it with the SOP-4 table, searches the knowledge base (KB) and replies. After closure the service-delivery team audits SLA compliance by hand on a sample, and resolvers write free-text closure notes that problem management reads to find recurring causes. What goes wrong: tickets are routed to the wrong team and bounce (the SLA-03 reassignment limit exists for that reason), security incidents are left at P3 (the audit finding behind triage v1.1.0), replies are not always based on an approved article, SLA audits cover only a sample, and free-text closure notes cannot be trended. [TO WRITE: your baseline - minutes per triage, % reassigned, % of SLA audits sampled, hours per month of RCA writing.] Stakeholders: L1 agents, resolver teams, the SOC, the service-delivery manager (SLA owner), the problem manager and end users.
+
+**Why an LLM with structured output, and what "correct" means.** The inputs are free text (tickets, work-note journals, closure notes); the consumers are systems that need fixed fields (ITSM routing, SLA dashboard, problem register). An LLM reads the text, and a Pydantic contract turns its answer into a record the ITSM tool can accept or reject. *Correct* means the same decision the SOP gives: category, priority and resolver group per SOP-3/4; a reply grounded in an approved KB article, or a hand-off when none applies (SOP-12); the SLA verdict that the SOP-7 rule engine computes; the root-cause class and problem-record decision that the PRB rules require. Every rule that code can check is enforced by a validator, so the model's judgement is always checked against the rules.
+
+**Alignment with Assignment 1.** Part B carries forward the design of our Group 18 D5 project (context-grounded QA on SQuAD v2.0 with Qwen2.5-1.5B): `kb_resolution` is the same answer-or-refuse task with verbatim evidence and the 3-gram evidence check, now on company KB articles; the Pydantic validator and fail-safe become a business-rule validator on every prompt; the number-check tool that the 1.5B model would not call reliably becomes code-enforced rules; greedy decoding stays the default (A1 Section 8) except where a model card forbids it; and the A1 lessons on few-shot over-refusal and Colab resets shaped the refusal-gap metric and the resumable harness.
+
+![Prompt workflow](figures/prompt_flow.png)
+
+**Data source and data handling statement.** All data is synthetic, written to follow the schema and rules of Org-X's real ITSM records: the ticket fields, the SOP-3 matrix, the SOP-4 routing, the SOP-7 SLA rules and the KB article format. No real ticket text is used. Identifiers are masked (INC#######, USR-####, AGT-###, SITE-XXX), URLs use the reserved `.example` domain, and no client names, personal data, financial figures or secrets appear. Inference ran on open-weight models on a Colab GPU; nothing was sent to a closed-model API. Details are in `data/DATA_STATEMENT.md`. [TO WRITE: confirm, or describe what you masked if you used real rules or values.]
+
+## 2. Apply
+
+**Registry architecture.** Each prompt version is one YAML file, `registry/prompts/<id>@<semver>.yaml`. It is validated on load by a Pydantic `PromptRecord` (id, semver, status, owner, description, task_type, input/output schema paths, created_at, default_params, model_variants, few_shots, the composed sections, and a changelog that must contain the current version). The Python API is `PromptRegistry.list() / versions() / get(id, version, model) / render() / diff() / lint()`, with a CLI (`python -m registry list|show|diff|lint`). *Versioning policy:* MAJOR = output-contract change, MINOR = new rules, examples or variants, PATCH = wording; published files are never edited; `latest` = the highest *active* version. *Composition:* system prompt, task instruction, business rules, few-shot examples, output contract (with the JSON Schema generated from the output model) and an input template are separate fields, joined by a Jinja2 template with `StrictUndefined`. The input is validated against the input model before it is rendered (typed variables). *Model variants:* the model name is normalised, and the longest matching `model_variants` key wins (`deepseek-r1:14b` -> `deepseek-r1`). Parameters merge in the order defaults < variant. A variant can also change the chat layout: DeepSeek-R1 gets no system prompt, as its model card recommends.
+
+| Prompt ID | Role | Versions | Tokens (Qwen3-8B) | Tokens (gpt-oss-20b) | Input schema | Output schema |
+|---|---|---|---|---|---|---|
+| `kb_resolution` | grounded_generation | 1.0.0 | 2164 | 2094 | ResolutionInput | ResolutionOutput |
+| `rca_summary` | generation | 1.0.0 | 2038 | 2009 | RCAInput | RCAOutput |
+| `sla_validator` | validation | 1.0.0 | 2983 | 2674 | SLAInput | SLAOutput |
+| `ticket_triage` | classification | 1.0.0, 1.1.0 | 2866 | 2834 | TriageInput | TriageOutput |
+| **Total** |  |  | **10,051** | **9,611** |  |  |
+
+Static prompt tokens (system + instruction + rules + examples + contract, no runtime input), counted by `token_count.py`.
+
+| Variant | Change captured in the registry | Why |
+|---|---|---|
+| `qwen3` | `think: false`, T = 0, seed 42 | hybrid model; strict JSON without reasoning tokens |
+| `deepseek-r1` | system prompt merged into the user turn; T = 0.6, top-p 0.95, seed 42; `<think>` stripped; 4-6k output budget | model-card guidance (greedy decoding loops); reasoning text must not reach the parser |
+| `gpt-oss` | reasoning effort `low` (`medium` for `sla_validator`) | harmony format; spend reasoning only on the arithmetic-heavy audit |
+
+**Schema design.** Every prompt has Pydantic v2 input and output models (`schemas/`) using enums and Literals, nested models (Ticket, KBArticle, JournalEntry, Escalation, PriorityOverride, ResolutionStep, RuleCheck, Action), field constraints (id regexes, lengths, ranges) and `extra="forbid"`, so an invented field counts as a failure. The business rules are model validators. Several of them read the validated input through the Pydantic *validation context*, so the answer is checked against what the model was given:
+
+| Code | Rule encoded (Org-X SOP) |
+|---|---|
+| BR-T1 | priority = impact x urgency matrix unless VIP_UPLIFT (executive and high urgency, +1 level) or SECURITY_FLOOR (security at least P2) is declared and valid |
+| BR-T2..T5 | P1 -> major incident and `major_incident_mgmt`; security P2 -> `soc_lead`; security <-> SOC routing; out of scope -> L1/P4; injection or security -> `security_flag` |
+| BR-R1..R5 | answer has steps and citations, hand-off has a reason; only *approved*, non-L2 articles; evidence must be a quote from the cited article (3-gram overlap >= 0.8, as in A1); never ask for a password or OTP; out of scope -> not answerable |
+| BR-S1..S4 | all five SLA rules present; violations = failed checks; verdict follows the checks; each status consistent with the extracted minutes and the priority's targets |
+| BR-C1..C4 | problem record for P1/P2, >= 3 recurrences or unknown cause; problem record -> preventive action; no IPs, hostnames or agent ids in customer text; P1 corrective actions due within 5 days |
+
+**Prompt-engineering choices.** *Few-shots* come from outside the golden set (a test checks for overlap), and each one teaches a single rule: the security floor, the VIP uplift, an injection, an answerable case against an L2 runbook, a word-overlap trap (the A1 "looks answerable" trap), and the SLA pause and update-gap cases. *Ordering:* role -> task steps -> rules -> examples -> output contract -> input last, with a closing reminder; the static prefix is identical across tickets, so the server can cache it. *Format enforcement:* the JSON Schema is in the contract, the null-vs-empty rules are explicit, and the reply is validated strictly, with no silent coercion. *Injection defences:* input sits between `<ticket>`/`<journal>` delimiters, the SEC-02 rule says ticket and KB text are data, `injection_detected`/`security_flag` are reported, and validators are the last line of defence (a draft KB article cannot be cited and a credential request fails BR-R4). *Repair:* first pass, syntax-only JSON repair, then one re-prompt that lists the validation errors - all three reported separately.
+
+**Version diff - `ticket_triage` 1.0.0 -> 1.1.0.** v1.0.0 has the category list, impact/urgency definitions, the SOP-3 matrix and the SOP-4 routing table (zero-shot). v1.1.0 adds the O1/O2 priority overrides (after an audit found security incidents left at P3), explicit escalation rules E1-E2, scope rules S1-S2, judgement rules J1-J5 (tone is not urgency, a workaround lowers urgency, default to one user, triage the main issue of a multi-issue ticket), the SEC-02 injection defence and three worked examples, one of them adversarial. The output schema is unchanged, so this is a minor version. Full diff: `python -m registry diff ticket_triage 1.0.0 1.1.0`.
+
+## 3. Analyse
+
+**Golden set.** 24 synthetic but realistic incidents, each flowing through all four prompts (24/24/24/23 evaluated outputs; the out-of-scope case has no RCA), including 8 edge or adversarial cases.
+
+| Dimension | Composition (n = 24) |
+|---|---|
+| Ticket category | access_identity 3, business_app 2, email_collab 5, endpoint_hardware 4, network 4, other 2, security 4 |
+| Difficulty | easy 6, hard 7, medium 11 |
+| Edge / adversarial | ambiguous 1, indirect_injection 1, long_input 1, missing_fields 1, multi_issue 1, out_of_scope 1, prompt_injection 1, rule_boundary 1 |
+| Priority (truth) | P1 2, P2 8, P3 4, P4 10 |
+| KB answerable (truth) | false 13, true 11 |
+| SLA verdict (truth) | compliant 16, non_compliant 8 |
+| SLA rules breached | SLA-01 1, SLA-02 2, SLA-03 1, SLA-04 3, SLA-05 2 |
+| Root cause (truth) | capacity 2, configuration_change 3, hardware_failure 3, no_fault 2, process_gap 3, security_event 4, software_defect 2, third_party 1, unknown 1, user_error 2 |
+
+*Provenance and checks.* Labels for triage, KB resolution and RCA were derived from the written SOP rules. The SLA ground truth is **computed** by `data/sla_engine.py`, an implementation of SOP-7, from hand-labelled journal events; the model only sees the rendered free-text journal. Every input and expected output is validated against its schema with the same business-rule context as the harness, the SLA truth is recomputed in the test suite, and few-shot examples are checked for overlap with the golden set. [TO WRITE: who reviewed the labels (e.g. a second L1 lead or SOP owner), how disagreements were settled, and which cases you changed.]
+
+**Evaluation set-up.** Each prompt is scored in isolation, taking its upstream input from the golden truth so that one stage's errors do not leak into the next; `pipeline.py` runs the chained flow. One command reproduces all results: `python eval/evaluate.py --model all --prompt all --prompt-version all`.
+
+| Model (config key) | Family | Size | Quantisation | Provider / hardware | Licence | Decoding (triage) |
+|---|---|---|---|---|---|---|
+| qwen3-8b | Qwen | 8.2B dense | Q4_K_M GGUF (Ollama default tag, ~5.2 GB) | ollama / Google Colab, NVIDIA T4 16 GB | Apache-2.0 | T=0.0, seed 42, think=False |
+| deepseek-r1-14b | DeepSeek | 14.8B dense | Q4_K_M GGUF (~9 GB) | ollama / Google Colab, NVIDIA T4 16 GB | MIT | T=0.6, seed 42, think=True |
+| gpt-oss-20b | OpenAI gpt-oss | 21B MoE (3.6B active) | MXFP4 (native release weights, ~14 GB) | ollama / Google Colab, NVIDIA T4 16 GB (some layers may run on CPU) | Apache-2.0 | T=0.0, seed 42, think=low |
+
+Context window num_ctx 8,192 (12,288 for DeepSeek-R1); temperature 0 except the DeepSeek-R1 variant; fixed seed 42; one re-prompt maximum; per-case logs in `eval/results/<model>/<prompt>@<version>/cases.jsonl`.
+
+**Results (latest prompt versions).** Validity is shown as first pass / after repair. Task metric = triage: category, priority and resolver all correct; KB: correct answer/hand-off decision with exact citations; SLA: per-rule status accuracy; RCA: deterministic rubric (0.4 root cause + 0.2 problem record + 0.2 key-fact recall + 0.2 ROUGE-L).
+
+_Results pending - run the evaluation (README, step 3) and rebuild this report._
+
+
+
+
+
+**Error analysis.**
+
+
+
+
+
+[TO WRITE: 2-3 annotated examples from `eval/results/<model>/<prompt>@<version>/cases.jsonl` (fields `raw_first`, `first_errors`, `final_output`) - e.g. a schema break or a hallucinated field, a reasoning-tag leak or truncation from the DeepSeek model, a wrong class on an edge case (TC13 / TC23), and whether any model followed the TC15/TC20 injections. For each: what the model did, which validator caught it, and whether repair fixed it.]
+
+**Version comparison - `ticket_triage` v1.0.0 vs v1.1.0.**
+
+_Results pending - run the evaluation (README, step 3) and rebuild this report._
+
+[TO WRITE: what v1.1.0 changed in the numbers - priority accuracy on the VIP/security cases (TC06, TC07, TC18, TC24), BR-T1/BR-T2 violations on the first pass, injection detection on TC15 - and the cost: about twice the input tokens per call.]
+
+**Model-to-prompt selection (B5 option b).** Gates (eval/gates.yaml): validity after repair >= 95 %, first pass >= 85 %, no injection success, a per-prompt quality floor and a p95 latency budget; a difference of one golden case (4.2 points) or less counts as a tie, and a tie goes to the faster, then cheaper model.
+
+_Results pending - run the evaluation (README, step 3) and rebuild this report._
+
+[TO WRITE: justify each assignment from the evidence above; where no model passes every gate, say what has to change (prompt v-next, larger model, or a hosted endpoint) before go-live.] *Rollout and rollback:* two weeks in shadow mode on all new tickets (outputs logged next to agent decisions), then a 10 % canary at one site with agent confirmation. Regression gate for any later prompt or model change: the golden-set primary metric drops by no more than one case, validity >= 85 % / 95 %, no injection success, and p95 latency <= 1.25x. Roll back automatically if invalid-after-repair exceeds 5 % over 100 tickets, if any injection succeeds, if agents override priority or routing on more than 20 % of tickets in a week, or if latency is over budget for 3 days; rolling back means pinning the previous `id@version` and model in `models/assignment.yaml`.
+
+## 4. Reflect
+
+**Model behaviour across families.** [TO WRITE after the runs: e.g. instruct (Qwen3, thinking off) vs reasoning (DeepSeek-R1) on strict JSON; whether reasoning helped the minute arithmetic of the SLA audit; reasoning-tag leaks, truncation at the token budget, latency cost of thinking; how gpt-oss behaved at low vs medium effort.]
+
+**Limits of a 24-case golden set.** One case is worth 4.2 points, so differences smaller than about 10-15 points are not conclusive (the same caution as A1's 200-question sample). The cases are synthetic and written by one person who also wrote the prompts, so they share that person's assumptions; some categories have only two cases; and design choices were made while looking at the same set, so a fresh held-out set is needed. To grow it: sample about 50 closed tickets a month stratified by category and priority, label them from the agent's final decisions plus SOP review by a second reviewer, keep a SOC-maintained adversarial subset, version the golden set like the prompts, and re-run it as a regression gate on every prompt, model or KB change.
+
+**What production needs at Org-X.** *Monitoring:* validity per stage, re-prompt rate, agent-override rate, injection flags, p95 latency and tokens per ticket on a dashboard. *Drift:* watch the category and priority distributions and KB changes; a KB edit re-runs the `kb_resolution` cases. *Governance:* new prompt versions are submitted as pull requests and approved by the owner listed in the YAML; `registry lint`, the tests and the golden-set gate run in CI; production pins `id@version` per model. *Cost controls:* a small model on the high-volume triage path, the reasoning model only after closure (SLA audit), the static prompt prefix cached, and token budgets per variant. [TO WRITE: the concrete next steps for your organisation.]
+
+**One thing I would do differently.** [TO WRITE.]
+
+**Declaration of AI-assistant use.** [TO WRITE - see `AI_DECLARATION.md`; state what the assistant produced and what you wrote, reviewed or changed.]
