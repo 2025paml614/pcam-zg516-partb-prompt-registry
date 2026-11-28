@@ -1,6 +1,6 @@
 # Part B - Versioned Prompt Registry with Schema-Validated Evaluation and Model Migration
 
-**PCAM\* ZG516 Applied Generative AI - Assignment 2, Part B (individual)** · Pratyusha Y N (2025paml614) · Repository: [TO WRITE: Git link or zip name]
+**PCAM\* ZG516 Applied Generative AI - Assignment 2, Part B (individual)** · Pratyusha Y N (2025paml614) · Repository: https://github.com/2025paml614/pcam-zg516-partb-prompt-registry (private; access on request)
 
 ## 1. Anchor
 
