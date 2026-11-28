@@ -26,7 +26,7 @@ evidence and JSON validation).
 | `token_count.py` | proves >= 4,000 tokens with the Qwen3 (and gpt-oss) tokenizer -> `token_counts.csv` |
 | `pipeline.py` | chained end-to-end run of the 4 prompts on one ticket |
 | `notebooks/PartB_Colab_Runner.ipynb` | Colab T4 + Ollama runner used for the reported results |
-| `tests/` | 56 tests: every validator, registry behaviour, golden set, harness on mock models |
+| `tests/` | 59 tests: every validator, registry behaviour, golden set, harness on mock models |
 | `report/report.md`, `report/build_report.py`, `report.pdf` | report source, builder (tables filled from results), PDF |
 | `AI_DECLARATION.md` | declaration of AI-assistant use |
 
@@ -36,29 +36,44 @@ evidence and JSON validation).
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m registry lint                              # registry entries, few-shots and variants render and validate
-python -m pytest -q                                  # 56 tests, offline
+python -m pytest -q                                  # 59 tests, offline
 python token_count.py                                # downloads the Qwen3 / gpt-oss tokenizers from Hugging Face
 python data/build_golden.py --check                  # re-validate the golden set
 ```
 
 ## 3. Reproduce the evaluation - ONE command
 
-Start an Ollama server with the three models (`qwen3:8b`, `deepseek-r1:14b`, `gpt-oss:20b`), then:
+**a) Re-derive every reported number from the committed logs (no GPU, about 1 minute).** The per-case logs of
+the reported runs are in `eval/results/<model>/<prompt>@<version>/cases.jsonl` (raw model output, parsed output,
+validation errors, latency, tokens, metrics). From them:
 
 ```bash
-python eval/evaluate.py --model all --prompt all --prompt-version all
-```
-
-This runs every case of the golden set on every reported model (`default_eval_models` in `models/config.yaml`),
-for every active prompt version, with the decoding fixed in the registry (temperature 0, seed 42; the
-DeepSeek-R1 variant uses T=0.6 with the same seed, following its model card). It writes per-case logs and
-regenerates `eval/results/summary.{csv,md}`. Then:
-
-```bash
+python eval/summarise.py            # -> eval/results/summary.{csv,md}
 python eval/select_models.py        # -> models/assignment.yaml and eval/results/model_selection.md
-python pipeline.py --case TC15      # chained run with the selected model per prompt
-python report/build_report.py       # -> report.pdf (tables filled from the results; checks <= 8 pages)
+python report/build_report.py       # -> report.pdf (needs Edge or Chrome for the PDF; checks <= 8 pages)
 ```
+
+Only the "Generated ..." timestamps change (checked on a fresh clone).
+
+**b) Re-run the models (GPU with >= 16 GB, e.g. a Colab T4).** Install [Ollama](https://ollama.com), then:
+
+```bash
+ollama serve &                      # local server on http://localhost:11434 (set OLLAMA_HOST_URL to use another)
+ollama pull qwen3:8b && ollama pull deepseek-r1:14b && ollama pull gpt-oss:20b
+python eval/evaluate.py --model all --prompt all --prompt-version all
+python pipeline.py --case TC15      # chained run with the selected model per prompt
+```
+
+The evaluate command runs every case of the golden set on every reported model (`default_eval_models` in
+`models/config.yaml`) for every active prompt version, with the decoding fixed in the registry (temperature 0,
+seed 42; the DeepSeek-R1 variant samples at T=0.6, top-p 0.95 with the same seed, following its model card), and
+then regenerates the summaries as in (a). Each run is recorded in `eval/results/<model>/run_meta.json` (model
+config, arguments, host, warm-up time). Expect the same outputs on the same GPU and Ollama version; a different GPU,
+Ollama release or quantisation can change individual outputs, so compare at the level of the gates in
+`eval/gates.yaml`. The reported DeepSeek run was resumed after the Colab Ollama server stopped: two restarts
+found the server down (warm-up 0.0 s in its `run_meta.json`), the API-error records they wrote were removed, and
+those cases were re-run in the final session, so no reported case ended in an API error (`--resume` now does
+this removal itself).
 
 Useful options: `--model qwen3-8b`, `--prompt ticket_triage --prompt-version 1.0.0`, `--cases TC01,TC15`,
 `--resume` (skip cases already logged), `--no-repair` (first pass only). Offline dry run without any LLM:

@@ -6,7 +6,9 @@ routing and escalation rules, the SOP-7 SLA rules, the KB article format and the
 without copying any real ticket, journal, KB article or closure note. Identifiers are masked: tickets
 `INC#######`, users `USR-####`, agents `AGT-###`, sites `SITE-XXX`; services use generic names (ERP-Fin, VPN);
 URLs use the reserved `.example` domain. No client names, personal data, real hostnames, IP addresses,
-financial figures or secrets are included; log lines in TC17 show amounts as `***masked***`. The reported runs
+financial figures or secrets are included; log lines in TC17 show amounts as `***masked***`. The only
+IP address and hostname in the repository (`10.20.4.15`, `smtp-out01.corp`, a private-range address and a made-up
+name) appear in `tests/test_schemas.py` as the violation the DH-02 validator must reject. The reported runs
 used open-weight models on a Colab GPU (Ollama); no data was sent to a closed-model API.
 [TO CONFIRM by the author: if any rule values or thresholds were taken from real documents, state that they
 were generalised and approved for use, and that nothing confidential remains.]
