@@ -39,6 +39,20 @@ models:
     ollama_options: {num_ctx: 12288}   # room for long reasoning on the SLA audit
     pricing: {type: per_gpu_hour, usd_per_hour: 0.35}
 
+  deepseek-r1-8b:                       # faster DeepSeek substitute if the 14B is too slow on the T4
+    family: DeepSeek
+    provider: ollama
+    model: deepseek-r1:8b               # DeepSeek-R1-0528 distilled into Qwen3-8B
+    base_url: http://localhost:11434
+    size: 8.2B dense
+    quantisation: Q4_K_M GGUF (~5.2 GB)
+    licence: MIT
+    context_window: 131072
+    reasoning: always-on reasoning model (<think>)
+    hardware: Google Colab, NVIDIA T4 16 GB
+    ollama_options: {num_ctx: 12288}
+    pricing: {type: per_gpu_hour, usd_per_hour: 0.35}
+
   gpt-oss-20b:
     family: OpenAI gpt-oss
     provider: ollama

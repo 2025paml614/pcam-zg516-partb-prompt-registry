@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXCLUDE = [".venv/*", "*/__pycache__/*", "__pycache__/*", "*.pyc", ".pytest_cache/*", "eval/results_dryrun/*",
+EXCLUDE = [".git/*", ".venv/*","*/__pycache__/*", "__pycache__/*", "*.pyc", ".pytest_cache/*", "eval/results_dryrun/*",
            "report/preview_dryrun*", "report/report.html", ".env"]
 
 
