@@ -91,6 +91,31 @@ def failure_tags(rec: dict) -> list[str]:
     return tags
 
 
+MAX_CONSECUTIVE_API_ERRORS = 3
+
+
+def load_resumable(log: Path) -> tuple[set[str], int]:
+    """Case ids already finished in `log`. Records that ended in an API error (server down, timeout)
+    and a half-written last line (disconnect during the write) are removed from the log, so --resume
+    runs those cases again instead of keeping a transport failure as if it were a model result."""
+    kept, dropped = [], 0
+    for line in log.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            dropped += 1
+            continue
+        if rec.get("api_error"):
+            dropped += 1
+            continue
+        kept.append(line)
+    if dropped:
+        log.write_text("".join(line + "\n" for line in kept), encoding="utf-8")
+    return {json.loads(line)["case_id"] for line in kept}, dropped
+
+
 def run_case(client, rendered, ctx: dict, meta: dict, repair: bool, max_reprompts: int) -> dict:
     model = rendered.output_model
     strip = rendered.strip_think_tags
@@ -212,6 +237,12 @@ def main() -> None:
             w = client.chat([{"role": "user", "content": "Reply with the word OK."}], {"max_tokens": 8, "temperature": 0.0})
             warmup_s = round(w.latency_s, 1)
             print(f"   warm-up {'failed: ' + w.error if w.error else 'done'} in {warmup_s}s", flush=True)
+            if w.error:
+                raise SystemExit(
+                    f"\nSTOPPED: {mk} is not reachable ({w.error.split(':')[0]}). Nothing was logged.\n"
+                    "On Colab: re-run the Ollama cell (and the pull cell if `ollama list` no longer shows the model), "
+                    "then re-run this cell."
+                )
         mdir = out_root / mk
         mdir.mkdir(parents=True, exist_ok=True)
         meta_path = mdir / "run_meta.json"
@@ -240,15 +271,19 @@ def main() -> None:
                 cdir = mdir / f"{pid}@{ver}"
                 cdir.mkdir(parents=True, exist_ok=True)
                 log = cdir / "cases.jsonl"
-                done = set()
+                done, dropped = set(), 0
                 if args.resume and log.exists():
-                    done = {json.loads(line)["case_id"] for line in log.read_text(encoding="utf-8").splitlines() if line.strip()}
+                    done, dropped = load_resumable(log)
                 elif log.exists():
                     log.unlink()
                 cases = [c for c in golden if c["expected"].get(pid) is not None and (wanted is None or c["case_id"] in wanted)]
                 if args.limit:
                     cases = cases[: args.limit]
-                print(f"\n== {mk} | {pid}@{ver} | variant={resolved.variant_key} | params={json.dumps(resolved.params)} | {len(cases)} cases")
+                todo = sum(c["case_id"] not in done for c in cases)
+                print(f"\n== {mk} | {pid}@{ver} | variant={resolved.variant_key} | params={json.dumps(resolved.params)} | "
+                      f"{len(cases)} cases ({len(cases) - todo} already done, {todo} to run"
+                      f"{f', {dropped} api_error records removed for re-run' if dropped else ''})", flush=True)
+                consecutive_api_errors = 0
                 for case in cases:
                     if case["case_id"] in done:
                         continue
@@ -271,7 +306,15 @@ def main() -> None:
                         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
                     status = "OK " if rec["first_pass_valid"] else ("FIX" if rec["valid_after_reprompt"] else "BAD")
                     print(f"  {case['case_id']} {status} path={rec['repair_path']:<22} correct={str(rec['correct']):<5} "
-                          f"{rec['latency_total_s']:7.1f}s tags={','.join(rec['failure_tags']) or '-'}  ({time.perf_counter() - t0:.1f}s)")
+                          f"{rec['latency_total_s']:7.1f}s tags={','.join(rec['failure_tags']) or '-'}  ({time.perf_counter() - t0:.1f}s)",
+                          flush=True)
+                    consecutive_api_errors = consecutive_api_errors + 1 if rec["api_error"] else 0
+                    if consecutive_api_errors >= MAX_CONSECUTIVE_API_ERRORS:
+                        raise SystemExit(
+                            f"\nSTOPPED after {consecutive_api_errors} API errors in a row ({rec['api_error'][:120]}).\n"
+                            "The server is probably down. Restart it (Ollama cell) and re-run this cell with --resume: "
+                            "cases that ended in api_error are re-run automatically."
+                        )
 
     from eval.summarise import main as summarise_main
 

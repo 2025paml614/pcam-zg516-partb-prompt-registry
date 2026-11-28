@@ -50,6 +50,24 @@ def test_think_tags_and_fences_are_handled(golden_by_id):
     assert local_repair(broken, TriageOutput, None).valid
 
 
+def test_resume_reruns_api_errors_and_half_written_lines(tmp_path):
+    """Regression (Colab): the Ollama server stopped mid-run; --resume must not keep transport failures."""
+    import json
+
+    from eval.evaluate import load_resumable
+
+    log = tmp_path / "cases.jsonl"
+    log.write_text(
+        json.dumps({"case_id": "TC01", "api_error": None}) + "\n"
+        + json.dumps({"case_id": "TC02", "api_error": "ConnectionError: refused"}) + "\n"
+        + '{"case_id": "TC03", "api_err',
+        encoding="utf-8",
+    )
+    done, dropped = load_resumable(log)
+    assert done == {"TC01"} and dropped == 2
+    assert [json.loads(x)["case_id"] for x in log.read_text(encoding="utf-8").splitlines()] == ["TC01"]
+
+
 def test_extract_balanced_object():
     assert extract_json_text('x {"a": "}", "b": {"c": 1}} y') == '{"a": "}", "b": {"c": 1}}'
 
