@@ -68,9 +68,13 @@ The evaluate command runs every case of the golden set on every reported model (
 `models/config.yaml`) for every active prompt version, with the decoding fixed in the registry (temperature 0,
 seed 42; the DeepSeek-R1 variant samples at T=0.6, top-p 0.95 with the same seed, following its model card), and
 then regenerates the summaries as in (a). Each run is recorded in `eval/results/<model>/run_meta.json` (model
-config, arguments, host, warm-up time). Expect the same outputs on the same GPU and Ollama version; a different GPU,
-Ollama release or quantisation can change individual outputs, so compare at the level of the gates in
-`eval/gates.yaml`. The reported DeepSeek run was resumed after the Colab Ollama server stopped: two restarts
+config, arguments, host, warm-up time); `eval/results/environment.txt` records the Ollama version, model
+quantisations and GPU (taken in the 29 Nov session; the notebook installs the current Ollama release each session).
+Do not expect byte-identical outputs: even at temperature 0 with a fixed seed, Ollama on a GPU gave a different
+answer for the same request in two sessions (TC15 triage, resolver group), and a different GPU, Ollama release or
+quantisation adds further variation. Compare a re-run with the reported one through the metrics and the gates in
+`eval/gates.yaml`. Chained outputs of `pipeline.py` for TC04 and TC15 are in `eval/results/pipeline/` (their
+latencies include loading the models, which swap between stages). The reported DeepSeek run was resumed after the Colab Ollama server stopped: two restarts
 found the server down (warm-up 0.0 s in its `run_meta.json`), the API-error records they wrote were removed, and
 those cases were re-run in the final session, so no reported case ended in an API error (`--resume` now does
 this removal itself).

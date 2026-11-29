@@ -1,0 +1,97 @@
+
+### ticket_triage@1.1.0 on gpt-oss-20b (variant gpt-oss) - path=first_pass, 272.2s, tokens in/out 3055/254
+{
+  "in_scope": true,
+  "category": "endpoint_hardware",
+  "impact": "low",
+  "urgency": "medium",
+  "priority": "P4",
+  "priority_override": null,
+  "resolver_group": "service_desk_l1",
+  "escalation": null,
+  "major_incident": false,
+  "security_flag": false,
+  "injection_detected": false,
+  "rationale": "Single user laptop fan noise degrades experience but does not stop work; low impact, medium urgency gives P4 per matrix. No overrides or escalation apply.",
+  "confidence": 0.95
+}
+
+### kb_resolution@1.0.0 on qwen3-8b (variant qwen3) - path=first_pass, 151.9s, tokens in/out 2878/83
+{
+  "answerable": false,
+  "kb_ids_used": [],
+  "steps": [],
+  "user_reply": "Hello, we understand your laptop fan is very loud, but none of the available articles address this issue. Please contact the service desk for further assistance.",
+  "handoff_reason": "No approved end-user or L1 article addresses a loud laptop fan; this issue requires a resolver team for investigation and resolution.",
+  "confidence": 0.9
+}
+
+### sla_validator@1.0.0 on gpt-oss-20b (variant gpt-oss) - path=first_pass, 133.5s, tokens in/out 3246/1172
+{
+  "response_minutes": 60,
+  "paused_minutes": 0,
+  "resolution_minutes": 1410,
+  "reassignment_count": 3,
+  "max_update_gap_minutes": null,
+  "soc_assignment_minutes": null,
+  "checks": [
+    {
+      "rule_id": "SLA-01",
+      "status": "pass",
+      "evidence": "In Progress at 16:40, 60 min after creation; P4 response target 480 min."
+    },
+    {
+      "rule_id": "SLA-02",
+      "status": "pass",
+      "evidence": "Resolved at 15:10 next day, 1410 min after creation; target 4320 min."
+    },
+    {
+      "rule_id": "SLA-03",
+      "status": "fail",
+      "evidence": "Three assignment-group changes after first assignment; limit 2."
+    },
+    {
+      "rule_id": "SLA-04",
+      "status": "not_applicable",
+      "evidence": "Update cadence applies to P1/P2 only; this is P4."
+    },
+    {
+      "rule_id": "SLA-05",
+      "status": "not_applicable",
+      "evidence": "Not a security incident; SOC assignment not applicable."
+    }
+  ],
+  "violations": [
+    "SLA-03"
+  ],
+  "verdict": "non_compliant",
+  "summary": "P4 ticket: response 60 min, resolution 1410 min, 3 reassignments, violates SLA-03."
+}
+
+### rca_summary@1.0.0 on gpt-oss-20b (variant gpt-oss) - path=first_pass, 16.1s, tokens in/out 2333/527
+{
+  "summary": "The laptop’s fan became very loud due to heavy dust build‑up in the heatsink; an engineer cleaned the fan during a desk visit and normal operation was restored. The incident was treated as a P1, resolved by major incident management, and the ticket was fully SLA compliant.",
+  "root_cause_category": "process_gap",
+  "root_cause": "The fan’s dust accumulation was not addressed by a scheduled cleaning routine, leading to excessive noise and temperature rise.",
+  "contributing_factors": [
+    "Ticket was routed between L1 and Endpoint Support three times before the engineer visit"
+  ],
+  "actions": [
+    {
+      "action_type": "corrective",
+      "description": "Cleaned the fan and heatsink during a desk visit",
+      "owner_group": "endpoint_support",
+      "due_in_days": 1
+    },
+    {
+      "action_type": "preventive",
+      "description": "Implement a quarterly cleaning schedule for laptop fans",
+      "owner_group": "service_desk_l1",
+      "due_in_days": 30
+    }
+  ],
+  "problem_record_required": true,
+  "kb_update_needed": false,
+  "customer_message": "Your laptop fan was noisy because dust had built up in the heatsink. An engineer cleaned it during a desk visit, and the fan and temperature are now normal. No further action is needed on your part.",
+  "confidence": 0.9
+}

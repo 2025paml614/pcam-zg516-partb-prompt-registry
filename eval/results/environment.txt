@@ -1,0 +1,85 @@
+ollama version is 0.40.19
+== qwen3:8b
+  Model
+    architecture        qwen3          
+    parameters          8.2B           
+    context length      40960          
+    embedding length    4096           
+    quantization        Q4_K_M         
+    template source     go_template    
+
+  Capabilities
+    completion     
+    tools          
+    thinking       
+        levels     false, true    
+        default    true           
+
+  Parameters
+    stop              "<|im_start|>"    
+    stop              "<|im_end|>"      
+    temperature       0.6               
+    top_k             20                
+== gpt-oss:20b
+  Model
+    architecture        gpt-oss    
+    parameters          20.9B      
+    context length      131072     
+    embedding length    2880       
+    quantization        MXFP4      
+    requires            0.30.0     
+    template source     harmony    
+
+  Capabilities
+    completion     
+    tools          
+    thinking       
+        levels     low, medium, high    
+        default    medium               
+
+  Parameters
+    temperature    1    
+
+  License
+== deepseek-r1:14b
+  Model
+    architecture        qwen2                 
+    parameters          14.8B                 
+    context length      131072                
+    embedding length    5120                  
+    quantization        Q4_K_M                
+    template source     gguf_chat_template    
+
+  Capabilities
+    tools         
+    thinking      
+    completion    
+
+  Parameters
+    stop    "<｜begin▁of▁sentence｜>"    
+    stop    "<｜end▁of▁sentence｜>"      
+    stop    "<｜User｜>"                 
+    stop    "<｜Assistant｜>"            
+
+  License
+== deepseek-r1:8b
+Sun Nov 29 05:38:27 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.82.07              Driver Version: 580.82.07      CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |
+| N/A   69C    P0             29W /   70W |   12527MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            8262      C   ...local/lib/ollama/llama-server      12524MiB |
++-----------------------------------------------------------------------------------------+

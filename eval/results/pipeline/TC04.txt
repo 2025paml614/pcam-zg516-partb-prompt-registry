@@ -1,0 +1,101 @@
+
+### ticket_triage@1.1.0 on gpt-oss-20b (variant gpt-oss) - path=first_pass, 9.4s, tokens in/out 3032/237
+{
+  "in_scope": true,
+  "category": "network",
+  "impact": "high",
+  "urgency": "high",
+  "priority": "P1",
+  "priority_override": null,
+  "resolver_group": "network_ops",
+  "escalation": {
+    "team": "major_incident_mgmt",
+    "reason": "P1 priority indicates a major incident requiring immediate attention."
+  },
+  "major_incident": true,
+  "security_flag": false,
+  "injection_detected": false,
+  "rationale": "150 users on the 4th floor cannot connect to Wi‑Fi, stopping work with no workaround; high impact and high urgency give P1, routed to network_ops and escalated as a major incident.",
+  "confidence": 0.95
+}
+
+### kb_resolution@1.0.0 on qwen3-8b (variant qwen3) - path=first_pass, 36.6s, tokens in/out 2916/127
+{
+  "answerable": false,
+  "kb_ids_used": [],
+  "steps": [],
+  "user_reply": "Hello, we know that no one on the 4th floor of the Bengaluru office can connect to Wi-Fi since 9 am, affecting about 150 people. This is a site incident, and we have passed it to the network_ops team as a priority ticket. We will update you as soon as the Wi-Fi issue is resolved.",
+  "handoff_reason": "Site-wide Wi-Fi outage affecting 150 users; the only article covers single-device troubleshooting, so network_ops must resolve the issue.",
+  "confidence": 0.9
+}
+
+### sla_validator@1.0.0 on gpt-oss-20b (variant gpt-oss) - path=first_pass, 109.1s, tokens in/out 3215/1587
+{
+  "response_minutes": 6,
+  "paused_minutes": 0,
+  "resolution_minutes": 140,
+  "reassignment_count": 1,
+  "max_update_gap_minutes": 45,
+  "soc_assignment_minutes": null,
+  "checks": [
+    {
+      "rule_id": "SLA-01",
+      "status": "pass",
+      "evidence": "In Progress at 09:26, 6 min after creation; P1 response target 15 min."
+    },
+    {
+      "rule_id": "SLA-02",
+      "status": "pass",
+      "evidence": "Resolved at 11:40: 140 min after creation; target 240 min."
+    },
+    {
+      "rule_id": "SLA-03",
+      "status": "pass",
+      "evidence": "1 assignment-group change (Service Desk L1 to Network Ops); limit 2."
+    },
+    {
+      "rule_id": "SLA-04",
+      "status": "fail",
+      "evidence": "Update times 09:26, 09:30, 09:40, 10:10, 10:55, 11:25, 11:40; longest gap 10:10-10:55 is 45 min, over the 30 min P1 cadence."
+    },
+    {
+      "rule_id": "SLA-05",
+      "status": "not_applicable",
+      "evidence": "Not a security incident."
+    }
+  ],
+  "violations": [
+    "SLA-04"
+  ],
+  "verdict": "non_compliant",
+  "summary": "P1 ticket: response 6 min, resolution 140 min, 1 reassignment, longest update gap 45 min. Breached: SLA-04."
+}
+
+### rca_summary@1.0.0 on gpt-oss-20b (variant gpt-oss) - path=first_pass, 12.1s, tokens in/out 2335/378
+{
+  "summary": "All 150 users on the Bengaluru office 4th floor lost Wi‑Fi connectivity at 09:00 after a firmware update (8.10) was installed the night before; Network Ops rolled back to 8.9 and connectivity was restored by 11:40.",
+  "root_cause_category": "software_defect",
+  "root_cause": "Firmware 8.10 contained a bug that caused floor‑4 access points to drop all clients; the update was applied without prior pilot testing.",
+  "contributing_factors": [
+    "SLA-04 breach – service unavailable for 2.5 hours",
+    "Firmware not piloted before site‑wide rollout"
+  ],
+  "actions": [
+    {
+      "action_type": "corrective",
+      "description": "Rolled back access point firmware to version 8.9 and re‑joined all APs",
+      "owner_group": "network_ops",
+      "due_in_days": 1
+    },
+    {
+      "action_type": "preventive",
+      "description": "Implement a pilot testing phase for all firmware releases before full deployment",
+      "owner_group": "network_ops",
+      "due_in_days": 14
+    }
+  ],
+  "problem_record_required": true,
+  "kb_update_needed": false,
+  "customer_message": "The 4th floor Wi‑Fi went down at 09:00 because a new firmware version had a bug. Network Ops reverted the firmware and service was back online by 11:40. We will test future firmware updates in a pilot environment to avoid this again.",
+  "confidence": 0.9
+}
