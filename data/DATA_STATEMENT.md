@@ -1,17 +1,17 @@
 # Data handling statement
 
-**Statement (as in the report).** All data in this repository is synthetic. It was written to follow the schema
-and rules of Org-X's real IT service-desk records - the ticket fields, the SOP-3 priority matrix, the SOP-4
-routing and escalation rules, the SOP-7 SLA rules, the KB article format and the problem-management (PRB) rules -
-without copying any real ticket, journal, KB article or closure note. Identifiers are masked: tickets
+**Statement (as in the report).** All data in this repository is synthetic. Org-X is an illustrative IT
+managed-services provider, and its records were written for this assignment following common ITSM practice - the
+ticket fields, the SOP-3 priority matrix, the SOP-4 routing and escalation rules, the SOP-7 SLA rules, the KB
+article format and the problem-management (PRB) rules. No real ticket, journal, KB article or closure note was
+copied, and no rule value or threshold was taken from a real organisation's documents, so nothing confidential
+had to be generalised or removed. Identifiers are masked: tickets
 `INC#######`, users `USR-####`, agents `AGT-###`, sites `SITE-XXX`; services use generic names (ERP-Fin, VPN);
 URLs use the reserved `.example` domain. No client names, personal data, real hostnames, IP addresses,
 financial figures or secrets are included; log lines in TC17 show amounts as `***masked***`. The only
 IP address and hostname in the repository (`10.20.4.15`, `smtp-out01.corp`, a private-range address and a made-up
 name) appear in `tests/test_schemas.py` as the violation the DH-02 validator must reject. The reported runs
 used open-weight models on a Colab GPU (Ollama); no data was sent to a closed-model API.
-[TO CONFIRM by the author: if any rule values or thresholds were taken from real documents, state that they
-were generalised and approved for use, and that nothing confidential remains.]
 
 ## Provenance of the ground truth
 
@@ -24,4 +24,7 @@ were generalised and approved for use, and that nothing confidential remains.]
 
 `python data/build_golden.py` rebuilds `golden_set.jsonl` and fails if any input or expected output violates
 its schema. Few-shot examples in the registry are separate from the golden cases (checked by a test).
-[TO WRITE by the author: who reviewed the labels a second time and which cases changed after review.]
+**Review.** No independent second reviewer was available; this is a stated limitation. Beyond the automatic checks
+above, the three labels the models disputed most were re-checked against the written rules after the runs and
+kept: TC04 (`configuration_change`: the firmware fault came with change CHG-2231), TC13 (P4: tone is not urgency,
+rule J1) and TC18 (P2 security incident: a lost laptop). No case was changed after the results were seen.

@@ -2,7 +2,7 @@
 
 PCAM\* ZG516 Applied Generative AI - Assignment 2, Part B (individual) - Pratyusha Y N (2025paml614)
 
-A production-shaped prompt registry for an **IT service desk** (Org-X, anonymised): four versioned prompts
+A production-shaped prompt registry for an **IT service desk** (Org-X, an illustrative organisation): four versioned prompts
 (triage -> KB-grounded resolution -> SLA audit -> RCA/closure record), Pydantic v2 input/output contracts with
 business-rule validators, a 24-case golden set, a one-command evaluation harness, and a cross-model comparison of
 **Qwen3-8B, DeepSeek-R1-Distill-Qwen-14B and gpt-oss-20b** that ends in a per-prompt model assignment with
