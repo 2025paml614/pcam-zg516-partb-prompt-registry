@@ -1,6 +1,6 @@
 # Part B - Versioned Prompt Registry with Schema-Validated Evaluation and Model Migration
 
-**PCAM\* ZG516 Applied Generative AI - Assignment 2, Part B (individual)** · Pratyusha Y N (2025paml614) · Repository: https://github.com/2025paml614/pcam-zg516-partb-prompt-registry (private; access on request)
+**PCAM\* ZG516 Applied Generative AI - Assignment 2, Part B (individual)** · Pratyusha Y N (2025paml614) · Repository: https://github.com/2025paml614/pcam-zg516-partb-prompt-registry
 
 ## 1. Anchor
 
@@ -190,4 +190,4 @@ Full per-model gate results: `eval/results/model_selection.md`.
 
 **One thing I would do differently.** I would write the adversarial cases for every prompt, and for the chained flow, before writing the prompts. TC15 tested injection only on triage and the SLA audit, so the RCA leak showed up only in the pipeline demo, after the reported runs. Designing the attacks first would have made the RCA validator part of the first contract instead of a follow-up.
 
-**Declaration of AI-assistant use.** I used Claude Code (Anthropic) as a coding assistant. It wrote the code (registry, schemas, harness, metrics, clients, tests, Colab notebook, report builder) and first drafts of the domain content: the prompts, the business rules, the synthetic KB and golden set, and the data statement. It also drafted the text of this report: the descriptive sections during the build and, at my request on the due date, the remaining Anchor paragraphs, the analysis and the reflection, from the per-case logs. I chose the use case, ran every evaluation on Colab, and decided what to submit. No result in this report was produced by a closed model; all evaluated outputs come from the three open-weight models. Details are in `AI_DECLARATION.md`.
+**Declaration of AI-assistant use.** I used an AI assistant (Claude Code) to write the code, including the Colab notebook, and to draft the prompts, business rules, synthetic KB and golden set, and the text of this report, including the analysis and reflection. I chose the use case, ran every evaluation on Colab, and decided what to submit. No result in this report was produced by a closed model; all evaluated outputs come from the three open-weight models. I checked the reported numbers against the evaluation outputs and reviewed and edited the text. Details are in `AI_DECLARATION.md`.

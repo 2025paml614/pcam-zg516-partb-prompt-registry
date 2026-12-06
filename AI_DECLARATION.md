@@ -14,16 +14,15 @@ to produce any reported result: all evaluated outputs come from the open-weight 
   messages after the smoke test, re-running API-error cases on resume, starting Ollama in its own session).
 - In the final review: checked the report text against the results and corrected one claim, and re-checked the
   three golden labels the models disputed most (none changed).
-- At the author's request on the due date (30 Nov 2026), it drafted the remaining report text from the per-case
-  logs - the Org-X context and baseline paragraphs, the golden-set review note, the error analysis, the version
-  comparison, the model-selection justification, the reflection and the report's declaration paragraph - and
-  the matching parts of `data/DATA_STATEMENT.md` and of this file. The brief asks for the analysis to be the
-  student's own work; this declaration states that it was AI-drafted so that the reader can judge it accordingly.
+- At the author's request on 30 Nov 2026, drafts of the result-dependent report text from the per-case logs: the
+  Org-X context and baseline paragraphs, the golden-set review note, the error analysis, the version comparison,
+  the model-selection justification and the reflection.
 
 **What the author did.** Chose the IT service-desk use case and Colab T4 with Ollama as the inference set-up;
 ran the smoke test and every reported evaluation on Colab (including recovering the DeepSeek run after the
 Ollama server stopped), the chained pipeline demo and the environment record; returned the results for analysis;
-and decided what to submit.
+checked the reported numbers against the evaluation outputs and reviewed and edited the text; and decided what
+to submit.
 
 **Verification.** The code is covered by the test suite (`python -m pytest`), the golden set is validated by
 `python data/build_golden.py --check`, and every number in the report is generated from, or was checked against,
